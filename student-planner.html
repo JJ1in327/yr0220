@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学生时间规划助手</title>
+    <link rel="stylesheet" href="student-planner.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 大学生时间规划助手</h1>
+            <div class="date-display" id="currentDate"></div>
+        </header>
+
+        <nav class="main-nav">
+            <button class="nav-btn active" data-section="courses">📖 课程管理</button>
+            <button class="nav-btn" data-section="schedule">📅 课程表</button>
+            <button class="nav-btn" data-section="tasks">✅ 任务规划</button>
+            <button class="nav-btn" data-section="taskTable">📋 任务规划表</button>
+            <button class="nav-btn" data-section="goals">🎯 目标管理</button>
+            <button class="nav-btn" data-section="focus">⏰ 专注模式</button>
+        </nav>
+
+        <main class="content">
+            <section id="courses" class="section active">
+                <div class="section-header">
+                    <h2>课程管理</h2>
+                    <button class="add-btn" onclick="openModal('courseModal')">+ 添加课程</button>
+                </div>
+                <div class="courses-grid" id="coursesList"></div>
+            </section>
+
+            <section id="schedule" class="section">
+                <div class="section-header">
+                    <h2>课程表</h2>
+                    <div class="view-toggle">
+                        <button class="toggle-btn active" onclick="switchScheduleView('week')">周视图</button>
+                        <button class="toggle-btn" onclick="switchScheduleView('day')">日视图</button>
+                    </div>
+                </div>
+                <div class="schedule-container" id="scheduleContainer">
+                    <div class="schedule-grid" id="scheduleGrid"></div>
+                </div>
+            </section>
+
+            <section id="tasks" class="section">
+                <div class="section-header">
+                    <h2>任务规划</h2>
+                    <button class="add-btn" onclick="openModal('taskModal')">+ 添加任务</button>
+                </div>
+                <div class="tasks-container">
+                    <div class="task-filter">
+                        <button class="filter-btn active" data-filter="all">全部</button>
+                        <button class="filter-btn" data-filter="pending">待完成</button>
+                        <button class="filter-btn" data-filter="completed">已完成</button>
+                    </div>
+                    <div class="tasks-list" id="tasksList"></div>
+                </div>
+            </section>
+
+            <section id="taskTable" class="section">
+                <div class="section-header">
+                    <h2>任务规划表</h2>
+                    <div class="table-controls">
+                        <select id="taskTableFilter" onchange="renderTaskTable()">
+                            <option value="all">全部任务</option>
+                            <option value="week">本周任务</option>
+                            <option value="month">本月任务</option>
+                            <option value="overdue">已逾期</option>
+                        </select>
+                        <button class="export-btn" onclick="exportTaskTable()">📥 导出</button>
+                    </div>
+                </div>
+                <div class="task-table-container">
+                    <table class="task-table" id="taskTable">
+                        <thead>
+                            <tr>
+                                <th>任务名称</th>
+                                <th>关联课程</th>
+                                <th>优先级</th>
+                                <th>截止日期</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="taskTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="goals" class="section">
+                <div class="section-header">
+                    <h2>目标管理</h2>
+                    <button class="add-btn" onclick="openModal('goalModal')">+ 添加目标</button>
+                </div>
+                <div class="goals-list" id="goalsList"></div>
+            </section>
+
+            <section id="focus" class="section">
+                <div class="section-header">
+                    <h2>专注模式</h2>
+                </div>
+                <div class="focus-container">
+                    <div class="timer-display">
+                        <div class="time" id="timerDisplay">25:00</div>
+                        <div class="timer-label" id="timerLabel">专注时间</div>
+                    </div>
+                    <div class="timer-controls">
+                        <button class="timer-btn" id="startBtn" onclick="startTimer()">开始专注</button>
+                        <button class="timer-btn" id="pauseBtn" onclick="pauseTimer()">暂停</button>
+                        <button class="timer-btn" id="resetBtn" onclick="resetTimer()">重置</button>
+                    </div>
+                    <div class="timer-settings">
+                        <label>专注时长:</label>
+                        <select id="focusDuration" onchange="updateTimerSettings()">
+                            <option value="25">25分钟</option>
+                            <option value="30">30分钟</option>
+                            <option value="45">45分钟</option>
+                            <option value="60">60分钟</option>
+                        </select>
+                    </div>
+                    <div class="focus-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">今日专注次数:</span>
+                            <span class="stat-value" id="todaySessions">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总专注时长:</span>
+                            <span class="stat-value" id="totalFocusTime">0分钟</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="courseModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('courseModal')">&times;</span>
+            <h3>添加课程</h3>
+            <form id="courseForm" onsubmit="addCourse(event)">
+                <input type="text" id="courseName" placeholder="课程名称" required>
+                <input type="text" id="courseTeacher" placeholder="任课教师">
+                <input type="text" id="courseLocation" placeholder="上课地点">
+                <div class="form-row">
+                    <select id="courseDay" required>
+                        <option value="">选择星期</option>
+                        <option value="1">周一</option>
+                        <option value="2">周二</option>
+                        <option value="3">周三</option>
+                        <option value="4">周四</option>
+                        <option value="5">周五</option>
+                        <option value="6">周六</option>
+                        <option value="7">周日</option>
+                    </select>
+                    <input type="time" id="courseStartTime" required>
+                    <span>至</span>
+                    <input type="time" id="courseEndTime" required>
+                </div>
+                <button type="submit" class="submit-btn">添加课程</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('taskModal')">&times;</span>
+            <h3>添加任务</h3>
+            <form id="taskForm" onsubmit="addTask(event)">
+                <input type="text" id="taskTitle" placeholder="任务标题" required>
+                <textarea id="taskDescription" placeholder="任务描述" rows="3"></textarea>
+                <div class="form-row">
+                    <select id="taskPriority">
+                        <option value="low">低优先级</option>
+                        <option value="medium">中优先级</option>
+                        <option value="high">高优先级</option>
+                    </select>
+                    <input type="date" id="taskDueDate" required>
+                </div>
+                <select id="taskCourse">
+                    <option value="">关联课程</option>
+                </select>
+                <button type="submit" class="submit-btn">添加任务</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="goalModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('goalModal')">&times;</span>
+            <h3>添加目标</h3>
+            <form id="goalForm" onsubmit="addGoal(event)">
+                <input type="text" id="goalTitle" placeholder="目标标题" required>
+                <textarea id="goalDescription" placeholder="目标描述" rows="3"></textarea>
+                <div class="form-row">
+                    <input type="date" id="goalStartDate" required>
+                    <span>至</span>
+                    <input type="date" id="goalEndDate" required>
+                </div>
+                <select id="goalCategory">
+                    <option value="academic">学业目标</option>
+                    <option value="personal">个人发展</option>
+                    <option value="health">健康生活</option>
+                    <option value="social">社交活动</option>
+                    <option value="other">其他</option>
+                </select>
+                <button type="submit" class="submit-btn">添加目标</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="student-planner.js"></script>
+</body>
+</html>
